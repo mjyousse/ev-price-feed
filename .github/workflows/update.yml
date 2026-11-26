@@ -2,9 +2,11 @@ name: Update feed
 
 on:
   schedule:
-    # 1:00 AM America/Chicago all year: 06:00 UTC during CDT, 07:00 UTC during CST.
-    - cron: "0 6 * * *"
-    - cron: "0 7 * * *"
+    # Aims for about 1 AM America/Chicago. GitHub often starts scheduled runs hours late,
+    # so the gate below builds on the first trigger of each Chicago day instead of
+    # requiring the 1 AM hour. Two triggers in case one is dropped.
+    - cron: "17 6 * * *"
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,15 +22,18 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     outputs:
-      run: ${{ steps.hour.outputs.run }}
+      run: ${{ steps.day.outputs.run }}
     steps:
-      - id: hour
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: data/history
+      - id: day
         run: |
-          h=$(TZ=America/Chicago date +%H)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$h" = "01" ]; then
+          today=$(TZ=America/Chicago date +%F)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ ! -f "data/history/$today.json" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Chicago hour is $h, not 01; skipping this trigger."
+            echo "Already built for $today; skipping this trigger."
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 

@@ -19,7 +19,7 @@ Base URL: `https://mjyousse.github.io/ev-price-feed/`
 | `history/index.json` | Available snapshot dates and every price change seen (last 120 days) |
 | `history/{YYYY-MM-DD}.json` | Daily snapshot: `station_ref -> [price_per_kwh, per_minute, off_peak_price]` |
 
-The feed refreshes every day at 09:17 UTC and can be run manually from the Actions tab.
+The feed refreshes once a day, aiming for about 1 AM Central (GitHub can start it a few hours late), and can be run manually from the Actions tab.
 
 ### Station record
 
