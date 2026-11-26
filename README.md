@@ -19,7 +19,7 @@ Base URL: `https://mjyousse.github.io/ev-price-feed/`
 | `history/index.json` | Available snapshot dates and every price change seen (last 120 days) |
 | `history/{YYYY-MM-DD}.json` | Daily snapshot: `station_ref -> [price_per_kwh, per_minute, off_peak_price]` |
 
-The feed refreshes once a day by default (GitHub can start scheduled runs a few hours late). When the `DCFC_API_KEY` secret is set, it refreshes every 3 hours instead: each run reads DCFC Tracker's station list through its API, so new sites reach the feed within a few hours of DCFC Tracker listing them. It can also be run manually from the Actions tab.
+The feed refreshes once a day, aiming for 6:00 AM Central. A full run takes about half an hour, and GitHub can start scheduled runs late, so 6 AM is the target rather than a guarantee; the gate builds on the first trigger at or after 6 AM so a late start never skips the day. When the `DCFC_API_KEY` secret is set, it also refreshes the station list every 3 hours through DCFC Tracker's API, so new sites reach the feed within a few hours of DCFC Tracker listing them. It can also be run manually from the Actions tab.
 
 ### Station record
 

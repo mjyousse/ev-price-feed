@@ -2,10 +2,14 @@ name: Update feed
 
 on:
   schedule:
-    # Every 3 hours. Without the DCFC_API_KEY secret the gate builds only on the first trigger
-    # of each Chicago day (GitHub often starts scheduled runs late, so no fixed hour is required).
-    # With the key, every trigger refreshes the station list from DCFC Tracker's API, and the
-    # first one of the day also reads station pages for full tariffs.
+    # Daily refresh targets 6:00 AM America/Chicago. Cron is UTC only, so both offsets are listed:
+    # 11:00 UTC is 6 AM in summer (CDT), 12:00 UTC is 6 AM in winter (CST). The gate below builds on the
+    # first trigger at or after 6 AM Chicago on a day that hasn't had its full run, so the earlier trigger
+    # in winter skips and a late GitHub start never skips the day.
+    - cron: "0 11 * * *"
+    - cron: "0 12 * * *"
+    # Every 3 hours: only builds when the DCFC_API_KEY secret is set (a quick station list refresh),
+    # otherwise it is a backup for the daily run if both triggers above are dropped.
     - cron: "17 */3 * * *"
   workflow_dispatch:
 
@@ -23,21 +27,25 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.day.outputs.run }}
+      full: ${{ steps.day.outputs.full }}
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: data/history
+          sparse-checkout: data/dcfc
       - id: day
         env:
           HAS_API_KEY: ${{ secrets.DCFC_API_KEY != '' }}
         run: |
           today=$(TZ=America/Chicago date +%F)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$HAS_API_KEY" = "true" ] || [ ! -f "data/history/$today.json" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Already built for $today; skipping this trigger."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
+          hour=$(TZ=America/Chicago date +%-H)
+          last=$(cat data/dcfc/last-full.txt 2>/dev/null || true)
+          full=false
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "$last" != "$today" ] && [ "$hour" -ge 6 ]; }; then full=true; fi
+          run=$full
+          if [ "$HAS_API_KEY" = "true" ]; then run=true; fi
+          echo "Chicago $today ${hour}h, last full run $last: full=$full run=$run"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
   build:
     needs: gate
@@ -56,6 +64,7 @@ jobs:
         env:
           NREL_API_KEY: ${{ secrets.NREL_API_KEY }}
           DCFC_API_KEY: ${{ secrets.DCFC_API_KEY }}
+          DCFC_FULL: ${{ needs.gate.outputs.full == 'true' && '1' || '0' }}
         run: npm run build-feed
       - name: Commit price history
         run: |

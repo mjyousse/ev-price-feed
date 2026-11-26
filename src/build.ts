@@ -68,7 +68,8 @@ async function main() {
     // With an API key the station list refreshes on every run (every few hours) and station pages are
     // read only on the first run of the Chicago day. Without one, everything comes from the pages once a day.
     const apiKey = process.env.DCFC_API_KEY?.trim();
-    const dailyPass = process.env.DCFC_FULL === "1" || !existsSync(join(HISTORY, `${today}.json`));
+    // The workflow passes DCFC_FULL (1 on the daily run). Run by hand without it, the first build of the day is the full one.
+    const dailyPass = process.env.DCFC_FULL ? process.env.DCFC_FULL === "1" : !existsSync(join(HISTORY, `${today}.json`));
     let fromApi: Awaited<ReturnType<typeof collectFromApi>> | undefined;
     if (apiKey) {
       try {
@@ -97,6 +98,8 @@ async function main() {
     console.log(`IONNA locator: ${ionnaSites.length} sites, ${ionnaMatched} stations matched`);
     const r = applyDcfc(stations, dcfc.headlines, dcfc.cache, today);
     await saveCache(cachePath, dcfc.cache);
+    // The gate reads this to run the full (station page) pass once a day.
+    if (dailyPass) await writeFile(join(dirname(cachePath), "last-full.txt"), `${today}\n`);
     await mkdir(dirname(registryPath), { recursive: true });
     await writeFile(registryPath, JSON.stringify(m.registry));
     await mkdir(HISTORY, { recursive: true });
