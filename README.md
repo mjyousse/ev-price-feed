@@ -19,7 +19,7 @@ Base URL: `https://mjyousse.github.io/ev-price-feed/`
 | `history/index.json` | Available snapshot dates and every price change seen (last 120 days) |
 | `history/{YYYY-MM-DD}.json` | Daily snapshot: `station_ref -> [price_per_kwh, per_minute, off_peak_price]` |
 
-The feed refreshes once a day, aiming for about 1 AM Central (GitHub can start it a few hours late), and can be run manually from the Actions tab.
+The feed refreshes once a day by default (GitHub can start scheduled runs a few hours late). When the `DCFC_API_KEY` secret is set, it refreshes every 3 hours instead: each run reads DCFC Tracker's station list through its API, so new sites reach the feed within a few hours of DCFC Tracker listing them. It can also be run manually from the Actions tab.
 
 ### Station record
 
@@ -66,7 +66,7 @@ the final word.
 
 ## Station list and timing
 
-The station list mirrors [DCFC Tracker](https://dcfctracker.com) (collected with the site owner's permission, once daily at 1:00 AM Central). Stations DCFC Tracker lists that NREL does not are added from DCFC Tracker's station pages; stations it stops listing leave the feed and are kept in `history/removed.json` with the date. If a run gets fewer than 80% of the previous day's stations, nothing is removed that run. NREL still supplies connectors, hours and Tesla access.
+The station list mirrors [DCFC Tracker](https://dcfctracker.com) (collected with the site owner's permission). With the `DCFC_API_KEY` secret set, the list comes from DCFC Tracker's Pro API every 3 hours and station pages are read once a day for full tariffs; without it, state and station pages are read once a day. Stations DCFC Tracker lists that NREL does not are added from DCFC Tracker's station pages; stations it stops listing leave the feed and are kept in `history/removed.json` with the date. If a run gets fewer than 80% of the previous day's stations, nothing is removed that run. NREL still supplies connectors, hours and Tesla access.
 
 Each station carries `checked_at` (when this feed last refreshed it), `price_updated` (the source's own price date) and `price_changed_at` (when this feed first saw the current price). `meta.json` has `generated_at` (UTC), `generated_at_local` (Central) and a `mirror` block with the DCFC total and the stations added and removed that run.
 

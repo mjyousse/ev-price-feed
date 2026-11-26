@@ -41,6 +41,8 @@ export interface DcfcDetail {
   member_label: string | null;
   /** Site facts from the page's EvChargingStation data, used for stations NREL does not list. */
   place?: DcfcPlace | null;
+  /** Built from an API list row, not a station page yet; the daily page pass reads these first. */
+  from_api?: boolean;
 }
 
 export interface DcfcPlace { name: string; address: string; city: string; state: string; zip: string; open_date: string | null; stalls: number; max_kw: number | null; connectors: string[] }
@@ -218,7 +220,7 @@ export function pickDetailIds(headlines: Map<number, Headline>, cache: DcfcCache
     if (!knownIds.has(id) && knownIds.size && !cache.details[id]?.place) { fresh.push(id); continue; }
     const d = cache.details[id];
     if (h.price_per_kwh === null && h.per_minute === null && !h.free) continue;
-    if (!d) missing.push(id);
+    if (!d || d.from_api) missing.push(id);
     else if ((d.guest.per_kwh ?? null) !== h.price_per_kwh && h.price_per_kwh !== null) changed.push(id);
     else rest.push([id, d.fetched_on]);
   }
@@ -242,11 +244,15 @@ async function get(url: string): Promise<string> {
 
 export interface DcfcResult { headlines: Map<number, Headline>; cache: DcfcCache; pages: number }
 
-export async function collectDcfc(opts: { cachePath: string; today: string; detailLimit: number; delayMs: number; states?: string[]; knownIds?: Set<number>; maxDetail?: number }): Promise<DcfcResult> {
-  const cache = await loadCache(opts.cachePath);
-  const headlines = new Map<number, Headline>();
+/**
+ * Pass `fromApi` (headlines and cache already built from the API) to skip the state pages; station
+ * pages are then read only up to `detailLimit`, which the caller sets to 0 outside the daily pass.
+ */
+export async function collectDcfc(opts: { cachePath: string; today: string; detailLimit: number; delayMs: number; states?: string[]; knownIds?: Set<number>; maxDetail?: number; fromApi?: { headlines: Map<number, Headline>; cache: DcfcCache } }): Promise<DcfcResult> {
+  const cache = opts.fromApi?.cache ?? await loadCache(opts.cachePath);
+  const headlines = opts.fromApi?.headlines ?? new Map<number, Headline>();
   let pages = 0;
-  for (const st of opts.states ?? STATES) {
+  for (const st of opts.fromApi ? [] : opts.states ?? STATES) {
     try {
       for (const [id, h] of parseStatePage(await get(`${DCFC_BASE}/states/${st}`))) headlines.set(id, { ...h, state: st.toUpperCase() });
     } catch (e) {
@@ -255,7 +261,8 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
     pages++;
     await sleep(opts.delayMs);
   }
-  for (const id of pickDetailIds(headlines, cache, opts.detailLimit, opts.knownIds).slice(0, opts.maxDetail ?? 3000)) {
+  const ids = opts.detailLimit > 0 || !opts.fromApi ? pickDetailIds(headlines, cache, opts.detailLimit, opts.knownIds) : [];
+  for (const id of ids.slice(0, opts.maxDetail ?? 3000)) {
     try {
       cache.details[id] = parseStationPage(await get(`${DCFC_BASE}/stations/${id}`), id, opts.today);
     } catch (e) {

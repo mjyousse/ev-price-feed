@@ -7,6 +7,7 @@ import { centralIso } from "./time.ts";
 import { buildMirror, type Registry } from "./mirror.ts";
 import { PUBLISHED_TARIFFS } from "./tariffs.ts";
 import { applyDcfc, collectDcfc, saveCache, DCFC_BASE } from "./dcfctracker.ts";
+import { collectFromApi } from "./dcfcapi.ts";
 import { applyIonnaPrices, fetchIonnaSites, IONNA_LOCATOR_URL } from "./ionna.ts";
 import type { Station } from "./types.ts";
 
@@ -64,15 +65,30 @@ async function main() {
     const cachePath = process.env.DCFC_CACHE ?? "data/dcfc/details.json";
     const registryPath = process.env.DCFC_REGISTRY ?? "data/dcfc/stations.json";
     const prev: Registry = existsSync(registryPath) ? JSON.parse(await readFile(registryPath, "utf8")) : { date: null, ids: [], removed: {} };
+    // With an API key the station list refreshes on every run (every few hours) and station pages are
+    // read only on the first run of the Chicago day. Without one, everything comes from the pages once a day.
+    const apiKey = process.env.DCFC_API_KEY?.trim();
+    const dailyPass = process.env.DCFC_FULL === "1" || !existsSync(join(HISTORY, `${today}.json`));
+    let fromApi: Awaited<ReturnType<typeof collectFromApi>> | undefined;
+    if (apiKey) {
+      try {
+        fromApi = await collectFromApi(apiKey, cachePath, today);
+        console.log(`DCFC Tracker API: ${fromApi.headlines.size} sites in ${fromApi.requests} requests${dailyPass ? "; daily station page pass" : ""}`);
+      } catch (e) {
+        // Outside the daily pass, fail the run rather than read every page again; the last feed stays up.
+        if (!dailyPass) throw new Error(`${(e as Error).message}; skipping this run, the feed stays as it was.`);
+        console.warn(`${(e as Error).message}; falling back to DCFC Tracker's pages for the daily run.`);
+      }
+    }
     const dcfc = await collectDcfc({
-      cachePath, today,
-      detailLimit: Number(process.env.DCFC_DETAIL_LIMIT ?? 500),
+      cachePath, today, fromApi,
+      detailLimit: fromApi && !dailyPass ? 0 : Number(process.env.DCFC_DETAIL_LIMIT ?? 500),
       maxDetail: Number(process.env.DCFC_MAX_DETAIL ?? 3000),
       delayMs: Number(process.env.DCFC_DELAY_MS ?? 2000),
       states: process.env.DCFC_STATES ? process.env.DCFC_STATES.split(",") : undefined,
       knownIds: new Set(nrel.map((s) => s.nrel_id)),
     });
-    const m = buildMirror(nrel, dcfc.headlines, dcfc.cache, prev, today, fetchedAt);
+    const m = buildMirror(nrel, dcfc.headlines, dcfc.cache, prev, today, fetchedAt, 0.8, fromApi ? "api" : "pages");
     if (m.guard_tripped) console.warn(`DCFC Tracker returned ${dcfc.headlines.size} sites vs ${prev.ids.length} last run; keeping the previous set, nothing removed.`);
     else for (const id of Object.keys(dcfc.cache.details)) if (!dcfc.headlines.has(Number(id))) delete dcfc.cache.details[id];
     stations = m.stations;
@@ -118,7 +134,7 @@ async function main() {
     sources: {
       stations: "Station list mirrors dcfctracker.com; NREL Alternative Fuels Data Center (developer.nlr.gov) adds connectors, hours and Tesla access",
       network_sites: [IONNA_LOCATOR_URL],
-      dcfctracker: `${DCFC_BASE} (collected once daily with the site owner's permission)`,
+      dcfctracker: `${DCFC_BASE} (collected with the site owner's permission)`,
       published_tariffs: [...new Set(PUBLISHED_TARIFFS.map((t) => t.source_url))],
     },
   };

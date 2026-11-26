@@ -7,6 +7,8 @@ import type { Station } from "./types.ts";
 export interface Registry {
   date: string | null;
   ids: number[];
+  /** "api" or "pages": how the list was read. The ratio guard is skipped once when this changes. */
+  source?: string;
   removed: Record<string, { removed_on: string; name: string; network: string; state: string }>;
 }
 
@@ -49,9 +51,10 @@ function fromPage(id: number, h: Headline | undefined, cache: DcfcCache, fetched
  * 150 m on the same network); the rest are built from DCFC Tracker's station pages. If the fetch failed
  * or came back under 80% of the previous count, nothing is removed this run.
  */
-export function buildMirror(nrel: Station[], headlines: Map<number, Headline>, cache: DcfcCache, prev: Registry, today: string, fetchedAt: string, minRatio = 0.8): MirrorResult {
+export function buildMirror(nrel: Station[], headlines: Map<number, Headline>, cache: DcfcCache, prev: Registry, today: string, fetchedAt: string, minRatio = 0.8, source = "pages"): MirrorResult {
   const prevIds = new Set(prev.ids);
-  const guard = headlines.size === 0 || (prev.ids.length > 0 && headlines.size < prev.ids.length * minRatio);
+  const sameSource = (prev.source ?? "pages") === source;
+  const guard = headlines.size === 0 || (sameSource && prev.ids.length > 0 && headlines.size < prev.ids.length * minRatio);
   const ids = new Set<number>(headlines.keys());
   if (guard) for (const id of prevIds) ids.add(id);
 
@@ -95,6 +98,6 @@ export function buildMirror(nrel: Station[], headlines: Map<number, Headline>, c
   for (const id of ids) delete removedMap[id];
   return {
     stations: out, added, removed, beyond_nrel: beyond, missing_place: missing, guard_tripped: guard,
-    registry: { date: today, ids: [...ids].sort((a, b) => a - b), removed: removedMap },
+    registry: { date: today, ids: [...ids].sort((a, b) => a - b), source, removed: removedMap },
   };
 }
