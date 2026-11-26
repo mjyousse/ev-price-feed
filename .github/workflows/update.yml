@@ -2,11 +2,11 @@ name: Update feed
 
 on:
   schedule:
-    # Aims for about 1 AM America/Chicago. GitHub often starts scheduled runs hours late,
-    # so the gate below builds on the first trigger of each Chicago day instead of
-    # requiring the 1 AM hour. Two triggers in case one is dropped.
-    - cron: "17 6 * * *"
-    - cron: "17 9 * * *"
+    # Every 3 hours. Without the DCFC_API_KEY secret the gate builds only on the first trigger
+    # of each Chicago day (GitHub often starts scheduled runs late, so no fixed hour is required).
+    # With the key, every trigger refreshes the station list from DCFC Tracker's API, and the
+    # first one of the day also reads station pages for full tariffs.
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -28,9 +28,11 @@ jobs:
         with:
           sparse-checkout: data/history
       - id: day
+        env:
+          HAS_API_KEY: ${{ secrets.DCFC_API_KEY != '' }}
         run: |
           today=$(TZ=America/Chicago date +%F)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ ! -f "data/history/$today.json" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$HAS_API_KEY" = "true" ] || [ ! -f "data/history/$today.json" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "Already built for $today; skipping this trigger."
@@ -53,6 +55,7 @@ jobs:
       - name: Build feed
         env:
           NREL_API_KEY: ${{ secrets.NREL_API_KEY }}
+          DCFC_API_KEY: ${{ secrets.DCFC_API_KEY }}
         run: npm run build-feed
       - name: Commit price history
         run: |
@@ -60,6 +63,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/history data/dcfc
           git diff --cached --quiet || git commit -m "Price history $(date -u +%F)"
+          git pull --rebase --autostash
           git push
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
