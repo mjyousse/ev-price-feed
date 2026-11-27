@@ -13,30 +13,32 @@ jobs:
         run: |
           set +e
           mkdir p && cd p
-          for path in robots.txt sitemap.xml terms tos legal privacy states/tx stations/101975; do
+          for path in sitemap-stations.xml terms states/tx stations/101975; do
             f=$(echo $path | tr / _)
-            code=$(curl -sS -L -A "$UA" -o "$f" -w "%{http_code} %{time_total}s %{size_download}B" "https://dcfctracker.com/$path")
-            echo "== $path: $code"
+            curl -sS -L -A "$UA" -o "$f" -w "== $path %{http_code} %{time_total}s %{size_download}B\n" "https://dcfctracker.com/$path"
             sleep 2
           done
-          echo "== robots.txt"; cat robots.txt
-          echo; echo "== sitemap head"; head -c 1500 sitemap.xml; echo; grep -o "<loc>[^<]*</loc>" sitemap.xml | head -20; grep -c "<loc>" sitemap.xml
-          for f in terms tos legal; do echo "== $f text"; sed -e 's/<script[^>]*>.*<\/script>//g' -e 's/<[^>]*>/ /g' $f | tr -s ' \n' | grep -i -o ".\{0,200\}\(scrap\|automat\|crawl\|robot\|bot\|data\|commercial\|copy\|reproduc\|API\).\{0,200\}" | head -25; done
-          for f in states_tx stations_101975; do
-            echo "== $f structure"
-            echo "scripts: $(grep -o '<script' $f | wc -l)  next_data: $(grep -c __NEXT_DATA__ $f)  next_f: $(grep -o 'self.__next_f' $f | wc -l)  ld+json: $(grep -o 'application/ld+json' $f | wc -l)"
-            grep -o '"[a-zA-Z_]*\(Kw\|kw\|Kwh\|kWh\|Price\|price\|lat\|lng\|member\|Member\|fee\|Fee\|openDate\|stalls\|Stalls\|connector\)[a-zA-Z_]*\\\?"' $f | sort | uniq -c | sort -rn | head -40
-            grep -o 'fetch("[^"]*"\|"/api/[^"]*"' $f | sort -u | head
-          done
-          echo "== state page sample around first station link"
-          grep -o 'href="/stations/[0-9]*"' states_tx | wc -l
           python3 - <<'PY'
-          import re
-          s=open('states_tx').read()
-          i=s.find('self.__next_f')
-          print('next_f bytes', sum(len(m) for m in re.findall(r'self.__next_f.push\(\[1,"(.*?)"\]\)', s, re.S)))
-          m=re.search(r'\\"id\\":\\"?\d+', s)
-          if m: print(s[max(0,m.start()-300):m.start()+1500])
-          j=s.find('/stations/')
-          print('---html---'); print(s[j-200:j+1500])
+          import re, html, collections, json
+          def rsc(s):
+              parts = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)</script>', s, re.S)
+              return "".join(json.loads('"'+p+'"') for p in parts)
+          sm = open('sitemap-stations.xml').read()
+          locs = re.findall(r'<loc>([^<]*)</loc>', sm); mods = re.findall(r'<lastmod>([^<]*)</lastmod>', sm)
+          print('sitemap-stations locs', len(locs), 'lastmods', len(mods)); print(sm[:800])
+          print(collections.Counter(m[:10] for m in mods).most_common(15))
+          t = open('terms').read(); tt = html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<script.*?</script>', ' ', t, flags=re.S)))
+          tt = re.sub(r'\s+', ' ', tt + ' ' + re.sub(r'\\n', ' ', rsc(t)))
+          print('== terms length', len(tt))
+          for m in re.finditer(r'(?i)(scrap|crawl|automat|robot|bot\b|harvest|extract|bulk|commercial|reproduc|redistribut|republish|API|rate limit|data)', tt):
+              print('...', tt[max(0,m.start()-220):m.end()+220]); 
+          s = open('states_tx').read(); r = rsc(s)
+          print('== state rsc chars', len(r))
+          i = r.find('474118')
+          print(r[max(0,i-1500):i+2500])
+          keys = collections.Counter(re.findall(r'"([a-zA-Z_]{3,30})":', r)); print(keys.most_common(80))
+          st = open('stations_101975').read(); rr = rsc(st)
+          print('== station rsc chars', len(rr))
+          keys = collections.Counter(re.findall(r'"([a-zA-Z_]{3,30})":', rr)); print(keys.most_common(80))
+          j = rr.find('member'); print(rr[max(0,j-1500):j+1500])
           PY
