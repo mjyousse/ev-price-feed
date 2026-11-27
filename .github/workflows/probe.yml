@@ -1,0 +1,42 @@
+name: Probe DCFC Tracker pages
+on:
+  push:
+    branches: [probe-dcfc-pages]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch a few pages
+        env:
+          UA: "ev-price-feed/0.1 (+https://github.com/mjyousse/ev-price-feed; once daily, with site owner permission)"
+        run: |
+          set +e
+          mkdir p && cd p
+          for path in robots.txt sitemap.xml terms tos legal privacy states/tx stations/101975; do
+            f=$(echo $path | tr / _)
+            code=$(curl -sS -L -A "$UA" -o "$f" -w "%{http_code} %{time_total}s %{size_download}B" "https://dcfctracker.com/$path")
+            echo "== $path: $code"
+            sleep 2
+          done
+          echo "== robots.txt"; cat robots.txt
+          echo; echo "== sitemap head"; head -c 1500 sitemap.xml; echo; grep -o "<loc>[^<]*</loc>" sitemap.xml | head -20; grep -c "<loc>" sitemap.xml
+          for f in terms tos legal; do echo "== $f text"; sed -e 's/<script[^>]*>.*<\/script>//g' -e 's/<[^>]*>/ /g' $f | tr -s ' \n' | grep -i -o ".\{0,200\}\(scrap\|automat\|crawl\|robot\|bot\|data\|commercial\|copy\|reproduc\|API\).\{0,200\}" | head -25; done
+          for f in states_tx stations_101975; do
+            echo "== $f structure"
+            echo "scripts: $(grep -o '<script' $f | wc -l)  next_data: $(grep -c __NEXT_DATA__ $f)  next_f: $(grep -o 'self.__next_f' $f | wc -l)  ld+json: $(grep -o 'application/ld+json' $f | wc -l)"
+            grep -o '"[a-zA-Z_]*\(Kw\|kw\|Kwh\|kWh\|Price\|price\|lat\|lng\|member\|Member\|fee\|Fee\|openDate\|stalls\|Stalls\|connector\)[a-zA-Z_]*\\\?"' $f | sort | uniq -c | sort -rn | head -40
+            grep -o 'fetch("[^"]*"\|"/api/[^"]*"' $f | sort -u | head
+          done
+          echo "== state page sample around first station link"
+          grep -o 'href="/stations/[0-9]*"' states_tx | wc -l
+          python3 - <<'PY'
+          import re
+          s=open('states_tx').read()
+          i=s.find('self.__next_f')
+          print('next_f bytes', sum(len(m) for m in re.findall(r'self.__next_f.push\(\[1,"(.*?)"\]\)', s, re.S)))
+          m=re.search(r'\\"id\\":\\"?\d+', s)
+          if m: print(s[max(0,m.start()-300):m.start()+1500])
+          j=s.find('/stations/')
+          print('---html---'); print(s[j-200:j+1500])
+          PY
