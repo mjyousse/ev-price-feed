@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseStatePage, parseStationPage, pickDetailIds, applyDcfc, parseDate, type DcfcCache, type Headline } from "../src/dcfctracker.ts";
-import { toStation, type NrelStation } from "../src/transform.ts";
+import { stampDates, toStation, type NrelStation } from "../src/transform.ts";
 
 const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
 const page = (n: string, id = 1) => parseStationPage(fx(`dcfc-station-${n}.html`), id, "2026-10-12");
@@ -91,6 +91,35 @@ test("stale detail is ignored when the headline moved", () => {
   assert.equal(s.price_per_kwh, 0.55);
   assert.equal(s.member_price, null);
   assert.equal(s.verified_on, "2026-10-13");
+});
+
+test("price_updated is the source's date, never the day the feed ran", () => {
+  const run = (kwh: number, details: DcfcCache["details"]) => {
+    const s = toStation(base, "x");
+    const h = new Map<number, Headline>([[201925, { network: "Tesla", text: `$${kwh}/kWh`, price_per_kwh: kwh, per_minute: null, free: false }]]);
+    applyDcfc([s], h, { details }, "2026-12-21");
+    stampDates([s], "2026-12-21T12:00:00.000Z");
+    return s;
+  };
+  const dated = run(0.52, { 201925: page("tesla", 201925) });
+  assert.equal(dated.price_updated, "2026-10-12");
+  assert.equal(dated.verified_on, "2026-10-12");
+  assert.equal(dated.checked_at, "2026-12-21T12:00:00.000Z");
+  const noPageYet = run(0.52, {});
+  assert.equal(noPageYet.price_source, "dcfctracker");
+  assert.equal(noPageYet.price_updated, null);
+  assert.equal(noPageYet.verified_on, "2026-12-21");
+  assert.equal(run(0.55, { 201925: page("tesla", 201925) }).price_updated, null);
+});
+
+test("price_updated follows verified_on for other sources and is null without a price", () => {
+  const s = toStation(base, "x");
+  Object.assign(s, { price_source: "network_site", verified_on: "2026-12-20" });
+  stampDates([s], "x");
+  assert.equal(s.price_updated, "2026-12-20");
+  Object.assign(s, { price_source: "none" });
+  stampDates([s], "x");
+  assert.equal(s.price_updated, null);
 });
 
 test("falls back to location + network when the id is unknown", () => {

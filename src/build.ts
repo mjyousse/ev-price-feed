@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { toStation, type NrelStation } from "./transform.ts";
+import { stampDates, toStation, type NrelStation } from "./transform.ts";
 import { snapshot, diffSnapshots, priceChangedAt, type Snapshot } from "./history.ts";
 import { centralIso } from "./time.ts";
 import { buildMirror, type Registry } from "./mirror.ts";
@@ -110,7 +110,7 @@ async function main() {
     const ionnaSites = await fetchIonnaSites();
     applyIonnaPrices(stations, ionnaSites, today);
   }
-  for (const s of stations) { s.checked_at = fetchedAt; s.price_updated = s.price_source === "none" ? null : s.verified_on; }
+  stampDates(stations, fetchedAt);
   if (process.env.COVERAGE_OUT) await writeFile(process.env.COVERAGE_OUT, JSON.stringify({ before, after: summarize(stations), mirror }, null, 2));
   stations.sort((a, b) => a.state.localeCompare(b.state) || a.nrel_id - b.nrel_id);
 

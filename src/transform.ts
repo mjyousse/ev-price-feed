@@ -105,3 +105,15 @@ export function toStation(s: NrelStation, fetchedAt: string, tariffs: PublishedT
     price_note: s.ev_pricing ? `Unparsed: ${s.ev_pricing}` : null, source_url: nrelUrl, verified_on: null,
   };
 }
+
+/**
+ * Sets checked_at and price_updated on every station before the feed is written. DCFC Tracker prices
+ * already carry the source's own date from applyDcfc, or null when it isn't known. Never the run date.
+ */
+export function stampDates(stations: Station[], fetchedAt: string): void {
+  for (const s of stations) {
+    s.checked_at = fetchedAt;
+    if (s.price_source === "none") s.price_updated = null;
+    else if (s.price_source !== "dcfctracker") s.price_updated = s.verified_on;
+  }
+}

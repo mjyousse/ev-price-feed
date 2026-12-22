@@ -327,7 +327,10 @@ export function applyDcfc(stations: Station[], headlines: Map<number, Headline>,
     ].filter(Boolean);
     st.price_note = parts.length ? parts.join(" ") : null;
     st.source_url = `${DCFC_BASE}/stations/${id}`;
+    // verified_on is the source's date, or the day this price was read when there is none. price_updated is
+    // only ever the source's own date: null when the price has no station page yet or moved since it was read.
     st.verified_on = date;
+    st.price_updated = detailFresh ? d!.source_date : null;
   }
   return { matched: byIdCount + byCoords, by_id: byIdCount, by_coords: byCoords };
 }

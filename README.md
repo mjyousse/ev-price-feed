@@ -68,7 +68,7 @@ the final word.
 
 The station list mirrors [DCFC Tracker](https://dcfctracker.com) (collected with the site owner's permission). With the `DCFC_API_KEY` secret set, the list comes from DCFC Tracker's Pro API every 3 hours and station pages are read once a day for full tariffs; without it, state and station pages are read once a day. Stations DCFC Tracker lists that NREL does not are added from DCFC Tracker's station pages; stations it stops listing leave the feed and are kept in `history/removed.json` with the date. If a run gets fewer than 80% of the previous day's stations, nothing is removed that run. NREL still supplies connectors, hours and Tesla access.
 
-Each station carries `checked_at` (when this feed last refreshed it), `price_updated` (the source's own price date) and `price_changed_at` (when this feed first saw the current price). `meta.json` has `generated_at` (UTC), `generated_at_local` (Central) and a `mirror` block with the DCFC total and the stations added and removed that run.
+Each station carries `checked_at` (when this feed last refreshed it), `price_updated` (the source's own price date, null when that isn't known), `verified_on` (the source's date, or the day the price was read when there is none) and `price_changed_at` (when this feed first saw the current price). `meta.json` has `generated_at` (UTC), `generated_at_local` (Central) and a `mirror` block with the DCFC total and the stations added and removed that run.
 
 ## Sources
 
