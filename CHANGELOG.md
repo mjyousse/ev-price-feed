@@ -8,6 +8,7 @@
 - Fixed: a short answer from NREL could drop thousands of stations. The run now stops and the last feed stays up.
 - A large group that disappears at once (2% of all stations, or a fifth of a state) is kept for five nights before it is accepted as gone. Single stations and prices that DCFC Tracker drops still leave the same night.
 - Station pages that hold a per-minute price, or are the only source for a station, are read again in turn even when the list shows no price, so changes there come through.
+- A NREL key pasted with a line break at the end works.
 - `meta.json`: `mirror` has two new fields, `held` and `prices_held`. Nothing else in the feed changed, so the apps need no update.
 - Fixed: about 300 of the 500 station pages read each day went to the same free sites, whose pages carry no price. They are now read once, and again only if their price moves. That leaves most of the daily reads for the 2,721 priced sites whose page was never read, many of them in Texas, so member prices, session fees and time of use rates should fill in within about a week.
 - Unread pages are now taken from every state in turn instead of alphabetically.

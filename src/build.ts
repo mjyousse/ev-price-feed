@@ -53,7 +53,7 @@ async function loadHistory(): Promise<{ date: string; snap: Snapshot }[]> {
 }
 
 async function main() {
-  const key = process.env.NREL_API_KEY || "DEMO_KEY";
+  const key = process.env.NREL_API_KEY?.trim() || "DEMO_KEY"; // a pasted secret can end in a line break
   if (key === "DEMO_KEY") console.warn("NREL_API_KEY not set; using DEMO_KEY (heavily rate limited).");
   const fetchedAt = new Date().toISOString();
   const today = centralIso(new Date(fetchedAt)).slice(0, 10);
