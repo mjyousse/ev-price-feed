@@ -9,6 +9,10 @@ export interface Registry {
   ids: number[];
   /** "api" or "pages": how the list was read. The ratio guard is skipped once when this changes. */
   source?: string;
+  /** Stations kept although this pull missed them: nights in a row, and the last night counted (see guard.ts) */
+  held?: Record<string, { nights: number; on: string }>;
+  /** How many stations NREL returned, to spot a short pull next time */
+  nrel_count?: number;
   removed: Record<string, { removed_on: string; name: string; network: string; state: string }>;
 }
 

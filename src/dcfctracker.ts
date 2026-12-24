@@ -15,7 +15,9 @@ export const DCFC_BASE = "https://dcfctracker.com";
 const USER_AGENT = "ev-price-feed/0.1 (+https://github.com/mjyousse/ev-price-feed; once daily, with site owner permission)";
 export const STATES = ["al","ak","az","ar","ca","co","ct","de","dc","fl","ga","hi","id","il","in","ia","ks","ky","la","me","md","ma","mi","mn","ms","mo","mt","ne","nv","nh","nj","nm","ny","nc","nd","oh","ok","or","pa","ri","sc","sd","tn","tx","ut","vt","va","wa","wv","wi","wy","pr"];
 
-export interface Headline { network: string | null; price_per_kwh: number | null; per_minute: number | null; free: boolean; text: string | null; state?: string }
+export interface Headline { network: string | null; price_per_kwh: number | null; per_minute: number | null; free: boolean; text: string | null; state?: string;
+  /** Set on a price carried over from an earlier day (see guard.ts): the day it was read */
+  as_of?: string }
 
 export interface DcfcTariff {
   per_kwh: number | null;
@@ -209,7 +211,6 @@ export async function saveCache(path: string, cache: DcfcCache) {
   await writeFile(path, JSON.stringify(cache));
 }
 
-/** Which station pages to refresh today: headline changed or never fetched first, then the oldest. */
 /**
  * Which station pages to refresh today. Stations NREL does not list and that have no cached page come
  * first (their page is the only source of coordinates), then changed headlines, never-fetched, oldest.
@@ -219,7 +220,12 @@ export function pickDetailIds(headlines: Map<number, Headline>, cache: DcfcCache
   for (const [id, h] of headlines) {
     if (!knownIds.has(id) && knownIds.size && !cache.details[id]?.place) { fresh.push(id); continue; }
     const d = cache.details[id];
-    if (h.price_per_kwh === null && h.per_minute === null && !h.free) continue;
+    if (h.price_per_kwh === null && h.per_minute === null && !h.free) {
+      // No price on the list. The page still gets its turn when it is the only source for the station's facts
+      // or once held a per-minute price, so a change or a dropped price there is picked up.
+      if (d && ((knownIds.size && !knownIds.has(id)) || d.guest.per_minute !== null)) rest.push([id, d.fetched_on]);
+      continue;
+    }
     if (!d || d.from_api) missing.push(id);
     else if ((d.guest.per_kwh ?? null) !== h.price_per_kwh && h.price_per_kwh !== null) changed.push(id);
     else rest.push([id, d.fetched_on]);
@@ -232,8 +238,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function get(url: string): Promise<string> {
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" } });
-    if (res.ok) return res.text();
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" }, signal: AbortSignal.timeout(60_000) });
+      if (res.ok) return await res.text();
+    } catch (e) {
+      if (attempt === 3) throw e;
+      await sleep(30_000 * attempt);
+      continue;
+    }
     if (res.status === 404) throw new Error(`HTTP 404 ${url}`);
     const wait = Number(res.headers.get("retry-after")) || 30 * attempt;
     if (attempt === 3) throw new Error(`HTTP ${res.status} ${url}`);
@@ -242,7 +255,7 @@ async function get(url: string): Promise<string> {
   throw new Error("unreachable");
 }
 
-export interface DcfcResult { headlines: Map<number, Headline>; cache: DcfcCache; pages: number }
+export interface DcfcResult { headlines: Map<number, Headline>; cache: DcfcCache; pages: number; failedStates: string[] }
 
 /**
  * Pass `fromApi` (headlines and cache already built from the API) to skip the state pages; station
@@ -252,11 +265,15 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
   const cache = opts.fromApi?.cache ?? await loadCache(opts.cachePath);
   const headlines = opts.fromApi?.headlines ?? new Map<number, Headline>();
   let pages = 0;
+  const failedStates: string[] = [];
   for (const st of opts.fromApi ? [] : opts.states ?? STATES) {
     try {
-      for (const [id, h] of parseStatePage(await get(`${DCFC_BASE}/states/${st}`))) headlines.set(id, { ...h, state: st.toUpperCase() });
+      const cards = parseStatePage(await get(`${DCFC_BASE}/states/${st}`));
+      if (!cards.size) throw new Error("no stations on the page");
+      for (const [id, h] of cards) headlines.set(id, { ...h, state: st.toUpperCase() });
     } catch (e) {
       console.warn(`DCFC Tracker state ${st}: ${(e as Error).message}`);
+      failedStates.push(st.toUpperCase());
     }
     pages++;
     await sleep(opts.delayMs);
@@ -272,7 +289,7 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
     await sleep(opts.delayMs);
   }
   await saveCache(opts.cachePath, cache);
-  return { headlines, cache, pages };
+  return { headlines, cache, pages, failedStates };
 }
 
 /**
@@ -306,7 +323,7 @@ export function applyDcfc(stations: Station[], headlines: Map<number, Headline>,
     const kwh = h ? (h.free ? 0 : headKwh) : g?.per_kwh ?? null;
     const perMin = h?.per_minute ?? g?.per_minute ?? null;
     if (kwh === null && perMin === null && !(h?.free)) continue;
-    const date = (detailFresh && d!.source_date) || today;
+    const date = (detailFresh && d!.source_date) || h?.as_of || today;
     if (st.price_source === "network_site" && st.verified_on && st.verified_on >= date) continue;
     done.add(st);
     if (how === "id") byIdCount++; else byCoords++;
