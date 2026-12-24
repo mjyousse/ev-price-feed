@@ -2,7 +2,8 @@
 
 ## 2026-12-24
 
-- A finished feed can now be built outside this repo and handed over: the new "Publish feed" job puts the `feed` branch live. The nightly build moves to Moe's ROG laptop, run from mjyousse/arcfast.
+- A finished feed can now be built outside this repo and handed over: the new "Publish feed" job puts the `feed` branch live. The nightly build now runs on Moe's ROG laptop at 12:15 AM Central, from mjyousse/arcfast.
+- Removed the "Update feed" job that built the feed on GitHub's machines every day. The ROG's first full run went live before it was removed.
 - Fixed: when one state's page on DCFC Tracker couldn't be read, all of that state's stations were deleted from the feed. They now stay, at their last price.
 - Fixed: when DCFC Tracker's pages came back without prices, every price was wiped. If more than a fifth are missing, the last prices stay.
 - Fixed: a short answer from NREL could drop thousands of stations. The run now stops and the last feed stays up.

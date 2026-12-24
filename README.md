@@ -19,7 +19,9 @@ Base URL: `https://mjyousse.github.io/ev-price-feed/`
 | `history/index.json` | Available snapshot dates and every price change seen (last 120 days) |
 | `history/{YYYY-MM-DD}.json` | Daily snapshot: `station_ref -> [price_per_kwh, per_minute, off_peak_price]` |
 
-The feed refreshes once a day, aiming for 6:00 AM Central. A full run takes about half an hour, and GitHub can start scheduled runs late, so 6 AM is the target rather than a guarantee; the gate builds on the first trigger at or after 6 AM so a late start never skips the day. When the `DCFC_API_KEY` secret is set, it also refreshes the station list every 3 hours through DCFC Tracker's API, so new sites reach the feed within a few hours of DCFC Tracker listing them. It can also be run manually from the Actions tab.
+The feed refreshes once a night, starting at 12:15 AM Central, on Moe's ROG laptop. The run lives in mjyousse/arcfast: it checks out this repo, builds the feed, pushes the files to the `feed` branch and then `data/published.json` to `main`. That starts **Publish feed**, which puts the files live. If the laptop is off at 12:15 AM, the run starts when it is back. Nothing here reads DCFC Tracker or NREL from GitHub's machines.
+
+This repo is public, so never add a self-hosted runner to it: anyone's pull request could then run code on that computer.
 
 ### Station record
 
@@ -97,9 +99,8 @@ DCFC Tracker options: `DCFC_DETAIL_LIMIT` (station pages per run, default 500), 
 
 ## Setup (one time)
 
-1. Add a repository secret named `NREL_API_KEY` (Settings → Secrets and variables → Actions).
-2. Settings → Pages → Source: **GitHub Actions**.
-3. Run the **Update feed** workflow once from the Actions tab.
+1. Settings → Pages → Source: **GitHub Actions**.
+2. Settings → Deploy keys: the ROG's public key, with write access. The "ROG setup" workflow in mjyousse/arcfast makes it.
 
 ## License
 
