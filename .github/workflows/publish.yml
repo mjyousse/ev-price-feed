@@ -1,0 +1,46 @@
+name: Publish feed
+
+# Puts a finished feed live. The feed itself is built every night on Moe's ROG laptop by mjyousse/arcfast,
+# which pushes the files to the "feed" branch and then data/published.json here. This job reads nothing from
+# DCFC Tracker or NREL: GitHub Pages only takes files from a job in this repo, and it takes about 20 seconds.
+# It runs on GitHub's machine on purpose. This repo is public, so it must never get a runner on a private computer.
+
+on:
+  push:
+    branches: [main]
+    paths: [data/published.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: feed
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feed
+          persist-credentials: false
+      - name: Check the feed
+        run: |
+          jq -e '(.station_count > 10000) and (.priced_count > 5000)' meta.json
+          jq -e --slurpfile m meta.json '(.stations | length) == $m[0].station_count' prices.json
+          jq -r '"\(.generated_at_local): \(.station_count) stations, \(.priced_count) with prices"' meta.json
+          rm -rf .git
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

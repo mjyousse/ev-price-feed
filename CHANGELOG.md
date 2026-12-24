@@ -2,12 +2,17 @@
 
 ## 2026-12-24
 
+- A finished feed can now be built outside this repo and handed over: the new "Publish feed" job puts the `feed` branch live. The nightly build moves to Moe's ROG laptop, run from mjyousse/arcfast.
+- Fixed: when one state's page on DCFC Tracker couldn't be read, all of that state's stations were deleted from the feed. They now stay, at their last price.
+- Fixed: when DCFC Tracker's pages came back without prices, every price was wiped. If more than a fifth are missing, the last prices stay.
+- Fixed: a short answer from NREL could drop thousands of stations. The run now stops and the last feed stays up.
+- A large group that disappears at once (2% of all stations, or a fifth of a state) is kept for five nights before it is accepted as gone. Single stations and prices that DCFC Tracker drops still leave the same night.
+- Station pages that hold a per-minute price, or are the only source for a station, are read again in turn even when the list shows no price, so changes there come through.
+- `meta.json`: `mirror` has two new fields, `held` and `prices_held`. Nothing else in the feed changed, so the apps need no update.
 - Fixed: about 300 of the 500 station pages read each day went to the same free sites, whose pages carry no price. They are now read once, and again only if their price moves. That leaves most of the daily reads for the 2,721 priced sites whose page was never read, many of them in Texas, so member prices, session fees and time of use rates should fill in within about a week.
 - Unread pages are now taken from every state in turn instead of alphabetically.
 - Fixed: session fees that a page states only in a note ("+ $0.49 session fee") now fill `session_fee`. 433 stations gain a fee, mostly Blink and Shell Recharge. An idle fee with no unit stays in the note.
-- Fixed: one failed state page could drop every station in that state from the feed. The state now keeps its stations at their last known prices, and `meta.json` lists it under `mirror.states_kept`. Dropped connections and timeouts are retried, which they weren't before.
-- The daily run stops reading station pages after five failures in a row, so an outage can't run it out of time.
-- No station field was added, renamed or removed, so the iOS and Android apps need no update.
+- The page order and session fee changes add, rename and remove no field.
 
 ## 2026-12-22
 

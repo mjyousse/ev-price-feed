@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyDcfc, collectDcfc, get, parseStationPage, pickDetailIds, sessionFeeFromNotes, type DcfcCache, type Headline } from "../src/dcfctracker.ts";
-import { buildMirror, keepFailedStates, type Registry } from "../src/mirror.ts";
-import type { Snapshot } from "../src/history.ts";
+import { applyDcfc, collectDcfc, parseStationPage, pickDetailIds, sessionFeeFromNotes, type Headline } from "../src/dcfctracker.ts";
 import { toStation, type NrelStation } from "../src/transform.ts";
 
 const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
@@ -69,23 +67,7 @@ test("a note's session fee reaches the station, from a page and from an older ca
   assert.equal(s.session_fee, 0.49);
 });
 
-// Failed state pages
-
-test("dropped connections are retried, a missing page is not", async () => {
-  let calls = 0;
-  const dropped = () => new TypeError("fetch failed", { cause: new Error("ECONNRESET") });
-  const flaky = (async () => { if (++calls < 3) throw dropped(); return new Response("ok"); }) as typeof fetch;
-  assert.equal(await get("https://x.test/", { fetchFn: flaky, retryMs: 1 }), "ok");
-  assert.equal(calls, 3);
-  calls = 0;
-  const down = (async () => { calls++; throw dropped(); }) as typeof fetch;
-  await assert.rejects(get("https://x.test/", { fetchFn: down, retryMs: 1 }), /ECONNRESET/);
-  assert.equal(calls, 3);
-  calls = 0;
-  const gone = (async () => { calls++; return new Response("", { status: 404 }); }) as typeof fetch;
-  await assert.rejects(get("https://x.test/", { fetchFn: gone, retryMs: 1 }), /HTTP 404/);
-  assert.equal(calls, 1);
-});
+// Failed state pages. What happens to their stations is in guard.test.ts.
 
 test("a state page that fails or comes back empty is reported as failed", async (t) => {
   t.mock.method(globalThis, "fetch", async (u: string) => {
@@ -97,43 +79,4 @@ test("a state page that fails or comes back empty is reported as failed", async 
   const r = await collectDcfc({ cachePath, today: "2026-12-24", detailLimit: 0, delayMs: 0, states: ["tx", "ok", "la"] });
   assert.deepEqual([...r.failedStates].sort(), ["LA", "OK"]);
   assert.equal(r.headlines.get(201925)?.state, "TX");
-});
-
-test("one failed state page keeps that state's stations and prices, even under the 80% guard", () => {
-  const nrel = [...Array(100)].map((_, i) => toStation({ ...base, id: i + 1, state: i < 19 ? "TX" : "CA", latitude: 25 + i * 0.01 }, "t"));
-  // A Texas site NREL doesn't list, whose page didn't name a network.
-  const cache: DcfcCache = { details: { 201925: { ...teslaPage(), network: "Not reported yet" } } };
-  const prev: Registry = { date: "2026-12-23", ids: [...nrel.map((s) => s.nrel_id), 201925], networks: { 201925: "Tesla" }, removed: {} };
-  const snap: Snapshot = { "nrel:1": [0.44, null, null], "nrel:2": [0, null, null], "nrel:3": [null, 0.3, null], "dcfc:201925": [0.52, null, null] };
-  const heads = new Map<number, Headline>(nrel.filter((s) => s.state === "CA").map((s) => [s.nrel_id, paid("CA")]));
-
-  assert.deepEqual(keepFailedStates(heads, new Set(["TX"]), prev, nrel, cache, { date: "2026-12-23", snap }), { TX: 20 });
-  const m = buildMirror(nrel, heads, cache, prev, "2026-12-24", "t");
-  assert.equal(m.guard_tripped, false);
-  assert.deepEqual(m.removed, []);
-  assert.equal(m.stations.length, 101);
-  const by = new Map(m.stations.map((s) => [s.nrel_id, s]));
-  assert.equal(by.get(201925)!.network, "Tesla");
-  assert.equal(m.registry.networks?.[201925], "Tesla", "still known if the page fails again tomorrow");
-
-  applyDcfc(m.stations, heads, cache, "2026-12-24");
-  assert.equal(by.get(1)!.price_per_kwh, 0.44);
-  assert.equal(by.get(1)!.verified_on, "2026-12-23", "the day the price was really read");
-  assert.equal(by.get(2)!.free, true);
-  assert.equal(by.get(3)!.per_minute, 0.3);
-  assert.equal(by.get(4)!.price_source, "none");
-  assert.equal(by.get(201925)!.member_price, 0.38);
-});
-
-test("a state page that comes back under half its size counts as failed, ordinary closures don't", () => {
-  const nrel = [...Array(20)].map((_, i) => toStation({ ...base, id: i + 1, latitude: 25 + i * 0.01 }, "t"));
-  const prev: Registry = { date: "d", ids: nrel.map((s) => s.nrel_id), removed: {} };
-  const heads = (n: number) => new Map<number, Headline>(nrel.slice(0, n).map((s) => [s.nrel_id, paid("TX")]));
-  assert.deepEqual(keepFailedStates(heads(9), new Set(), prev, nrel, { details: {} }, null), { TX: 11 });
-  assert.deepEqual(keepFailedStates(heads(18), new Set(), prev, nrel, { details: {} }, null), {});
-});
-
-test("a failed page for a state with no stations keeps nothing", () => {
-  const prev: Registry = { date: "d", ids: [1], removed: {} };
-  assert.deepEqual(keepFailedStates(new Map([[1, paid("TX")]]), new Set(["PR"]), prev, [toStation(base, "t")], { details: {} }, null), {});
 });
