@@ -1,6 +1,7 @@
 import { distanceMeters } from "./geo.ts";
 import { sameNetwork, networkName } from "./networks.ts";
 import type { DcfcCache, Headline } from "./dcfctracker.ts";
+import type { Snapshot } from "./history.ts";
 import type { Station } from "./types.ts";
 
 /** Station set from the previous run, plus stations that dropped off DCFC Tracker. */
@@ -9,6 +10,8 @@ export interface Registry {
   ids: number[];
   /** "api" or "pages": how the list was read. The ratio guard is skipped once when this changes. */
   source?: string;
+  /** Network, as DCFC Tracker names it, of each station NREL does not list, by id, so it is still known on a day its state page fails. */
+  networks?: Record<string, string>;
   removed: Record<string, { removed_on: string; name: string; network: string; state: string }>;
 }
 
@@ -24,7 +27,7 @@ export interface MirrorResult {
   guard_tripped: boolean;
 }
 
-const DCFC_NETWORKS: Record<string, string> = { "BP Pulse": "bp pulse", "Rivian": "Rivian Adventure Network", "Mercedes-Benz": "Mercedes-Benz HPC", "Non-Networked": "Non-networked" };
+const DCFC_NETWORKS: Record<string, string> = { "BP Pulse": "bp pulse", "Rivian": "Rivian Adventure Network", "Mercedes-Benz": "Mercedes-Benz HPC", "Non-Networked": "Non-networked", "Not reported yet": "Unknown" };
 const net = (n: string | null | undefined) => (n ? DCFC_NETWORKS[n] ?? networkName(n) : "Unknown");
 
 function fromPage(id: number, h: Headline | undefined, cache: DcfcCache, fetchedAt: string): Station | null {
@@ -44,6 +47,40 @@ function fromPage(id: number, h: Headline | undefined, cache: DcfcCache, fetched
     time_of_day: [], free: false, currency: "USD", price_source: "none", price_note: null,
     source_url: `https://dcfctracker.com/stations/${id}`, verified_on: null,
   };
+}
+
+/**
+ * Keeps the stations of every state whose page couldn't be read, or came back with under half the
+ * stations it had, at the last price the feed had for them. Without this one failed page made every
+ * station in that state look closed, and the 80% guard below only notices when a fifth of the country goes.
+ * Adds to `headlines` and returns how many stations were kept per state.
+ */
+export function keepFailedStates(headlines: Map<number, Headline>, failed: Set<string>, prev: Registry, nrel: Station[], cache: DcfcCache, last: { date: string; snap: Snapshot } | null): Record<string, number> {
+  const byId = new Map(nrel.map((s) => [s.nrel_id, s]));
+  const before = new Map<string, number[]>(), now = new Map<string, number>();
+  for (const id of prev.ids) {
+    const st = (cache.details[id]?.place?.state || byId.get(id)?.state || "").toUpperCase();
+    const list = before.get(st);
+    if (list) list.push(id); else before.set(st, [id]);
+  }
+  for (const h of headlines.values()) if (h.state) now.set(h.state, (now.get(h.state) ?? 0) + 1);
+  const kept: Record<string, number> = {};
+  for (const [st, ids] of before) {
+    // A station with no known state is only kept when some page failed, since it may belong to that one.
+    const lost = st === "" ? failed.size > 0 : failed.has(st) || (ids.length >= 10 && (now.get(st) ?? 0) < ids.length / 2);
+    if (!lost) continue;
+    for (const id of ids) {
+      if (headlines.has(id)) continue;
+      const v = last?.snap[`nrel:${id}`] ?? last?.snap[`dcfc:${id}`];
+      headlines.set(id, {
+        network: prev.networks?.[id] ?? null, text: null, state: st || undefined,
+        price_per_kwh: v?.[0] ?? null, per_minute: v?.[1] ?? null, free: v?.[0] === 0,
+        carried_from: last?.date,
+      });
+      kept[st || "unknown"] = (kept[st || "unknown"] ?? 0) + 1;
+    }
+  }
+  return kept;
 }
 
 /**
@@ -96,8 +133,10 @@ export function buildMirror(nrel: Station[], headlines: Map<number, Headline>, c
     removedMap[id] = { removed_on: today, name: s?.name ?? cache.details[id]?.place?.name ?? "", network: s?.network ?? net(cache.details[id]?.network), state: s?.state ?? cache.details[id]?.place?.state ?? "" };
   }
   for (const id of ids) delete removedMap[id];
+  const networks: Record<string, string> = {};
+  for (const s of out) if (s.station_ref.startsWith("dcfc:")) networks[s.nrel_id] = s.network_raw;
   return {
     stations: out, added, removed, beyond_nrel: beyond, missing_place: missing, guard_tripped: guard,
-    registry: { date: today, ids: [...ids].sort((a, b) => a - b), source, removed: removedMap },
+    registry: { date: today, ids: [...ids].sort((a, b) => a - b), source, networks, removed: removedMap },
   };
 }

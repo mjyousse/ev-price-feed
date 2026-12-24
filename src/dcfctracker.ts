@@ -15,7 +15,11 @@ export const DCFC_BASE = "https://dcfctracker.com";
 const USER_AGENT = "ev-price-feed/0.1 (+https://github.com/mjyousse/ev-price-feed; once daily, with site owner permission)";
 export const STATES = ["al","ak","az","ar","ca","co","ct","de","dc","fl","ga","hi","id","il","in","ia","ks","ky","la","me","md","ma","mi","mn","ms","mo","mt","ne","nv","nh","nj","nm","ny","nc","nd","oh","ok","or","pa","ri","sc","sd","tn","tx","ut","vt","va","wa","wv","wi","wy","pr"];
 
-export interface Headline { network: string | null; price_per_kwh: number | null; per_minute: number | null; free: boolean; text: string | null; state?: string }
+export interface Headline {
+  network: string | null; price_per_kwh: number | null; per_minute: number | null; free: boolean; text: string | null; state?: string;
+  /** Set when the state page couldn't be read and this is the last price the feed had: the day it was read, YYYY-MM-DD. */
+  carried_from?: string;
+}
 
 export interface DcfcTariff {
   per_kwh: number | null;
@@ -43,6 +47,8 @@ export interface DcfcDetail {
   place?: DcfcPlace | null;
   /** Built from an API list row, not a station page yet; the daily page pass reads these first. */
   from_api?: boolean;
+  /** Headline $/kWh when this page was read. The page is read early again only when the headline moves from it. */
+  headline_kwh?: number | null;
 }
 
 export interface DcfcPlace { name: string; address: string; city: string; state: string; zip: string; open_date: string | null; stalls: number; max_kw: number | null; connectors: string[] }
@@ -129,6 +135,15 @@ function touRows(label: string, price: number): TimeOfDayRate[] {
 
 const emptyTariff = (): DcfcTariff => ({ per_kwh: null, per_minute: null, session_fee: null, idle_fee: null, time_of_day: [], notes: [] });
 
+/** A flat fee per session that a page states only in its note, like "+ $0.49 session fee, $0.50 idle fee". */
+export function sessionFeeFromNotes(notes: string[]): number | null {
+  for (const n of notes) {
+    const m = n.match(/\$\s*(\d+(?:\.\d+)?)\s*(?:session|connection|activation)\b/i);
+    if (m && Number(m[1]) > 0) return Number(m[1]);
+  }
+  return null;
+}
+
 function applyRow(t: DcfcTariff, label: string, value: string) {
   const l = label.toLowerCase();
   const v = money(value);
@@ -145,7 +160,9 @@ function applyRow(t: DcfcTariff, label: string, value: string) {
   if (l.includes(" · ") && /kwh/i.test(value) && v !== null) { t.time_of_day.push(...touRows(label, v)); return; }
   if ((l.includes("kwh") || l.includes("peak price")) && v !== null) { t.per_kwh = v; return; }
   if (l === "note") {
+    // An idle fee without a unit ("$0.50 idle fee") stays in the note only: the page doesn't say per minute or per hour.
     if (/idle/i.test(value)) t.idle_fee = idle(value);
+    t.session_fee ??= sessionFeeFromNotes([value]);
     t.notes.push(value);
     return;
   }
@@ -209,10 +226,33 @@ export async function saveCache(path: string, cache: DcfcCache) {
   await writeFile(path, JSON.stringify(cache));
 }
 
-/** Which station pages to refresh today: headline changed or never fetched first, then the oldest. */
+/** True when the headline price has moved since the station page was read, so the page is worth reading early. */
+function movedSinceRead(d: DcfcDetail, h: Headline): boolean {
+  if (h.price_per_kwh === null) return false;
+  if (d.headline_kwh !== undefined) return d.headline_kwh !== h.price_per_kwh;
+  // Pages cached before headline_kwh existed. A free site's page often carries no price at all, and that
+  // is not a change: about 300 of them were read again every day, most of the daily budget.
+  if (h.free && d.guest.per_kwh === null) return false;
+  return d.guest.per_kwh !== h.price_per_kwh;
+}
+
+/** Takes turns between states, keeping each state's own order, so no state waits for the ones before it. */
+function acrossStates(ids: number[], headlines: Map<number, Headline>): number[] {
+  const byState = new Map<string, number[]>();
+  for (const id of ids) {
+    const st = headlines.get(id)?.state ?? "";
+    const list = byState.get(st);
+    if (list) list.push(id); else byState.set(st, [id]);
+  }
+  const lists = [...byState.values()], out: number[] = [];
+  for (let i = 0; out.length < ids.length; i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
+}
+
 /**
  * Which station pages to refresh today. Stations NREL does not list and that have no cached page come
- * first (their page is the only source of coordinates), then changed headlines, never-fetched, oldest.
+ * first (their page is the only source of coordinates), then headlines that moved since the page was read,
+ * pages never read, and the oldest. Each group is spread across states.
  */
 export function pickDetailIds(headlines: Map<number, Headline>, cache: DcfcCache, limit: number, knownIds: Set<number> = new Set()): number[] {
   const fresh: number[] = [], changed: number[] = [], missing: number[] = [], rest: [number, string][] = [];
@@ -221,28 +261,40 @@ export function pickDetailIds(headlines: Map<number, Headline>, cache: DcfcCache
     const d = cache.details[id];
     if (h.price_per_kwh === null && h.per_minute === null && !h.free) continue;
     if (!d || d.from_api) missing.push(id);
-    else if ((d.guest.per_kwh ?? null) !== h.price_per_kwh && h.price_per_kwh !== null) changed.push(id);
+    else if (movedSinceRead(d, h)) changed.push(id);
     else rest.push([id, d.fetched_on]);
   }
   rest.sort((a, b) => a[1].localeCompare(b[1]) || a[0] - b[0]);
-  return [...fresh, ...changed, ...missing, ...rest.map((r) => r[0])].slice(0, limit + fresh.length);
+  return [...fresh, ...acrossStates(changed, headlines), ...acrossStates(missing, headlines), ...rest.map((r) => r[0])].slice(0, limit + fresh.length);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function get(url: string): Promise<string> {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" } });
-    if (res.ok) return res.text();
-    if (res.status === 404) throw new Error(`HTTP 404 ${url}`);
-    const wait = Number(res.headers.get("retry-after")) || 30 * attempt;
-    if (attempt === 3) throw new Error(`HTTP ${res.status} ${url}`);
-    await sleep(wait * 1000);
+/** Reads a page, trying three times. A dropped connection or a timeout is retried like a server error. */
+export async function get(url: string, opts: { fetchFn?: typeof fetch; retryMs?: number } = {}): Promise<string> {
+  const fetchFn = opts.fetchFn ?? fetch, retryMs = opts.retryMs ?? 30_000;
+  for (let attempt = 1; ; attempt++) {
+    let wait = retryMs * attempt, problem: string;
+    try {
+      const res = await fetchFn(url, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" }, signal: AbortSignal.timeout(60_000) });
+      if (res.ok) return await res.text();
+      problem = `HTTP ${res.status}`;
+      if (res.status === 404) attempt = 3;
+      wait = Number(res.headers.get("retry-after")) * 1000 || wait;
+    } catch (e) {
+      const err = e as Error & { cause?: Error };
+      problem = err.cause?.message ?? err.message;
+    }
+    if (attempt >= 3) throw new Error(`${problem} ${url}`);
+    await sleep(wait);
   }
-  throw new Error("unreachable");
 }
 
-export interface DcfcResult { headlines: Map<number, Headline>; cache: DcfcCache; pages: number }
+export interface DcfcResult {
+  headlines: Map<number, Headline>; cache: DcfcCache; pages: number;
+  /** States whose page couldn't be read this run ("TX"). */
+  failedStates: Set<string>;
+}
 
 /**
  * Pass `fromApi` (headlines and cache already built from the API) to skip the state pages; station
@@ -252,27 +304,37 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
   const cache = opts.fromApi?.cache ?? await loadCache(opts.cachePath);
   const headlines = opts.fromApi?.headlines ?? new Map<number, Headline>();
   let pages = 0;
+  const failedStates = new Set<string>();
   for (const st of opts.fromApi ? [] : opts.states ?? STATES) {
     try {
-      for (const [id, h] of parseStatePage(await get(`${DCFC_BASE}/states/${st}`))) headlines.set(id, { ...h, state: st.toUpperCase() });
+      const cards = parseStatePage(await get(`${DCFC_BASE}/states/${st}`));
+      // An empty page may be a broken one. keepFailedStates only acts on it if the state had stations before.
+      if (cards.size === 0) failedStates.add(st.toUpperCase());
+      for (const [id, h] of cards) headlines.set(id, { ...h, state: st.toUpperCase() });
     } catch (e) {
+      failedStates.add(st.toUpperCase());
       console.warn(`DCFC Tracker state ${st}: ${(e as Error).message}`);
     }
     pages++;
     await sleep(opts.delayMs);
   }
   const ids = opts.detailLimit > 0 || !opts.fromApi ? pickDetailIds(headlines, cache, opts.detailLimit, opts.knownIds) : [];
+  let failuresInARow = 0;
   for (const id of ids.slice(0, opts.maxDetail ?? 3000)) {
+    // Each failure has already waited through its retries. If the site is down, finish with the pages read so far.
+    if (failuresInARow >= 5) { console.warn("DCFC Tracker: five station pages in a row failed; leaving the rest for the next run."); break; }
     try {
-      cache.details[id] = parseStationPage(await get(`${DCFC_BASE}/stations/${id}`), id, opts.today);
+      cache.details[id] = { ...parseStationPage(await get(`${DCFC_BASE}/stations/${id}`), id, opts.today), headline_kwh: headlines.get(id)?.price_per_kwh ?? null };
+      failuresInARow = 0;
     } catch (e) {
+      if (!(e as Error).message.startsWith("HTTP 404")) failuresInARow++;
       console.warn(`DCFC Tracker station ${id}: ${(e as Error).message}`);
     }
     pages++;
     await sleep(opts.delayMs);
   }
   await saveCache(opts.cachePath, cache);
-  return { headlines, cache, pages };
+  return { headlines, cache, pages, failedStates };
 }
 
 /**
@@ -306,7 +368,7 @@ export function applyDcfc(stations: Station[], headlines: Map<number, Headline>,
     const kwh = h ? (h.free ? 0 : headKwh) : g?.per_kwh ?? null;
     const perMin = h?.per_minute ?? g?.per_minute ?? null;
     if (kwh === null && perMin === null && !(h?.free)) continue;
-    const date = (detailFresh && d!.source_date) || today;
+    const date = (detailFresh && d!.source_date) || h?.carried_from || today;
     if (st.price_source === "network_site" && st.verified_on && st.verified_on >= date) continue;
     done.add(st);
     if (how === "id") byIdCount++; else byCoords++;
@@ -314,7 +376,7 @@ export function applyDcfc(stations: Station[], headlines: Map<number, Headline>,
     st.per_minute = perMin;
     st.free = !!h?.free;
     st.member_price = detailFresh && d!.member ? d!.member.per_kwh : null;
-    st.session_fee = g?.session_fee ?? null;
+    st.session_fee = g ? g.session_fee ?? sessionFeeFromNotes(g.notes) : null;
     st.idle_fee = g?.idle_fee ?? null;
     st.time_of_day = g?.time_of_day ?? [];
     st.off_peak_price = g && g.time_of_day.length ? Math.min(...g.time_of_day.map((r) => r.price_per_kwh)) : null;

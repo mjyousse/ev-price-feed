@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { stampDates, toStation, type NrelStation } from "./transform.ts";
 import { snapshot, diffSnapshots, priceChangedAt, type Snapshot } from "./history.ts";
 import { centralIso } from "./time.ts";
-import { buildMirror, type Registry } from "./mirror.ts";
+import { buildMirror, keepFailedStates, type Registry } from "./mirror.ts";
 import { PUBLISHED_TARIFFS } from "./tariffs.ts";
 import { applyDcfc, collectDcfc, saveCache, DCFC_BASE } from "./dcfctracker.ts";
 import { collectFromApi } from "./dcfcapi.ts";
@@ -59,7 +59,7 @@ async function main() {
   const raw = await fetchNrel(key);
   const nrel = raw.filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude)).map((s) => toStation(s, fetchedAt));
   let stations = nrel;
-  let mirror: { dcfc_total: number; added: number; removed: number; beyond_nrel: number; missing_place: number; guard_tripped: boolean } | null = null;
+  let mirror: { dcfc_total: number; added: number; removed: number; beyond_nrel: number; missing_place: number; guard_tripped: boolean; states_kept: Record<string, number> } | null = null;
   const before = summarize(nrel);
   if (process.env.DCFC_DISABLE !== "1") {
     const cachePath = process.env.DCFC_CACHE ?? "data/dcfc/details.json";
@@ -89,6 +89,8 @@ async function main() {
       states: process.env.DCFC_STATES ? process.env.DCFC_STATES.split(",") : undefined,
       knownIds: new Set(nrel.map((s) => s.nrel_id)),
     });
+    const kept = fromApi ? {} : keepFailedStates(dcfc.headlines, dcfc.failedStates, prev, nrel, dcfc.cache, (await loadHistory()).at(-1) ?? null);
+    for (const [st, n] of Object.entries(kept)) console.log(`::warning::DCFC Tracker's ${st} page failed or came back short; kept ${n} stations at their last known prices.`);
     const m = buildMirror(nrel, dcfc.headlines, dcfc.cache, prev, today, fetchedAt, 0.8, fromApi ? "api" : "pages");
     if (m.guard_tripped) console.warn(`DCFC Tracker returned ${dcfc.headlines.size} sites vs ${prev.ids.length} last run; keeping the previous set, nothing removed.`);
     else for (const id of Object.keys(dcfc.cache.details)) if (!dcfc.headlines.has(Number(id))) delete dcfc.cache.details[id];
@@ -104,7 +106,7 @@ async function main() {
     await writeFile(registryPath, JSON.stringify(m.registry));
     await mkdir(HISTORY, { recursive: true });
     await writeFile(join(HISTORY, "removed.json"), JSON.stringify(m.registry.removed));
-    mirror = { dcfc_total: dcfc.headlines.size, added: m.added.length, removed: m.removed.length, beyond_nrel: m.beyond_nrel, missing_place: m.missing_place, guard_tripped: m.guard_tripped };
+    mirror = { dcfc_total: dcfc.headlines.size, added: m.added.length, removed: m.removed.length, beyond_nrel: m.beyond_nrel, missing_place: m.missing_place, guard_tripped: m.guard_tripped, states_kept: kept };
     console.log(`DCFC Tracker: ${dcfc.pages} pages, ${dcfc.headlines.size} sites, ${stations.length} in feed (${m.beyond_nrel} beyond NREL, ${m.missing_place} awaiting a station page), +${m.added.length} / -${m.removed.length}, ${r.matched} priced`);
   } else {
     const ionnaSites = await fetchIonnaSites();
