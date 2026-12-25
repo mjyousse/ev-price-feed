@@ -19,7 +19,7 @@ Base URL: `https://mjyousse.github.io/ev-price-feed/`
 | `history/index.json` | Available snapshot dates and every price change seen (last 120 days) |
 | `history/{YYYY-MM-DD}.json` | Daily snapshot: `station_ref -> [price_per_kwh, per_minute, off_peak_price]` |
 
-The feed refreshes once a night, starting at 12:15 AM Central, on Moe's ROG laptop. The run lives in mjyousse/arcfast: it checks out this repo, builds the feed, pushes the files to the `feed` branch and then `data/published.json` to `main`. That starts **Publish feed**, which puts the files live. If the laptop is off at 12:15 AM, the run starts when it is back. Nothing here reads DCFC Tracker or NREL from GitHub's machines.
+The feed refreshes once a night, starting at 12:15 AM Central. It is built outside GitHub: the build checks out this repo, pushes the files to the `feed` branch and then `data/published.json` to `main`. That starts **Publish feed**, which puts the files live. Nothing here reads DCFC Tracker or NREL from GitHub's machines.
 
 This repo is public, so never add a self-hosted runner to it: anyone's pull request could then run code on that computer.
 
@@ -100,7 +100,7 @@ DCFC Tracker options: `DCFC_DETAIL_LIMIT` (station pages per run, default 750), 
 ## Setup (one time)
 
 1. Settings → Pages → Source: **GitHub Actions**.
-2. Settings → Deploy keys: the ROG's public key, with write access. The "ROG setup" workflow in mjyousse/arcfast makes it.
+2. Settings → Deploy keys: the public key of the computer that builds the feed, with write access.
 
 ## License
 

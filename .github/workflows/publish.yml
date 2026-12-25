@@ -1,6 +1,6 @@
 name: Publish feed
 
-# Puts a finished feed live. The feed itself is built every night on Moe's ROG laptop by mjyousse/arcfast,
+# Puts a finished feed live. The feed itself is built every night outside GitHub by a script,
 # which pushes the files to the "feed" branch and then data/published.json here. This job reads nothing from
 # DCFC Tracker or NREL: GitHub Pages only takes files from a job in this repo, and it takes about 20 seconds.
 # It runs on GitHub's machine on purpose. This repo is public, so it must never get a runner on a private computer.
