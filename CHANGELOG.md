@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25
+
+- 750 station pages are read a night instead of 500, still one at a time with two seconds between them. That covers all 11,111 pages worth reading in about 15 nights instead of 23.
+- The order is new stations and prices that just moved, then pages never read, then the page read longest ago. It already worked this way for the last group; a test now holds it.
+- If DCFC Tracker refuses a request (401, 403, 406, 429 or 451), or 15 pages in a row fail, the run stops asking for the night. Everything not read keeps its last data. Before, it kept retrying.
+- A page that isn't a station page no longer replaces what was read before.
+- `meta.json` has a new `station_pages` block: pages asked and read, the oldest read, how many priced stations were never read, and why a run stopped. Nothing else changed, so the apps need no update.
+
 ## 2026-12-24
 
 - A finished feed can now be built outside this repo and handed over: the new "Publish feed" job puts the `feed` branch live. The nightly build now runs on Moe's ROG laptop at 12:15 AM Central, from mjyousse/arcfast.

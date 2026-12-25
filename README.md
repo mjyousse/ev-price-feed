@@ -95,7 +95,7 @@ NREL_API_KEY=your_key npm run build-feed   # writes public/ and data/history/
 
 Get a free key at [developer.nlr.gov/signup](https://developer.nlr.gov/signup/).
 
-DCFC Tracker options: `DCFC_DETAIL_LIMIT` (station pages per run, default 500), `DCFC_DELAY_MS` (pause between requests, default 2000), `DCFC_STATES` (comma list, for testing) and `DCFC_DISABLE=1` to skip it.
+DCFC Tracker options: `DCFC_DETAIL_LIMIT` (station pages per run, default 750), `DCFC_DELAY_MS` (pause between requests, default 2000), `DCFC_STATES` (comma list, for testing) and `DCFC_DISABLE=1` to skip it.
 
 ## Setup (one time)
 

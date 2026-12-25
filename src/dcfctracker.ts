@@ -273,6 +273,12 @@ export function pickDetailIds(headlines: Map<number, Headline>, cache: DcfcCache
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** DCFC Tracker refused a request. Nothing here tries to get past that: the run stops asking for the night. */
+export class RefusedError extends Error {}
+const REFUSED = new Set([401, 403, 406, 429, 451]);
+/** Station pages in a row that may fail before the run stops asking: the site is down, or its pages changed. */
+export const MAX_FAILS = 15;
+
 async function get(url: string): Promise<string> {
   for (let attempt = 1; attempt <= 3; attempt++) {
     let res: Response;
@@ -285,6 +291,7 @@ async function get(url: string): Promise<string> {
       continue;
     }
     if (res.status === 404) throw new Error(`HTTP 404 ${url}`);
+    if (REFUSED.has(res.status)) throw new RefusedError(`HTTP ${res.status} ${url}`);
     const wait = Number(res.headers.get("retry-after")) || 30 * attempt;
     if (attempt === 3) throw new Error(`HTTP ${res.status} ${url}`);
     await sleep(wait * 1000);
@@ -292,7 +299,7 @@ async function get(url: string): Promise<string> {
   throw new Error("unreachable");
 }
 
-export interface DcfcResult { headlines: Map<number, Headline>; cache: DcfcCache; pages: number; failedStates: string[] }
+export interface DcfcResult { headlines: Map<number, Headline>; cache: DcfcCache; pages: number; failedStates: string[]; detailsRead: number; detailsAsked: number; stopped: string | null }
 
 /**
  * Pass `fromApi` (headlines and cache already built from the API) to skip the state pages; station
@@ -303,7 +310,9 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
   const headlines = opts.fromApi?.headlines ?? new Map<number, Headline>();
   let pages = 0;
   const failedStates: string[] = [];
+  let stopped: string | null = null;
   for (const st of opts.fromApi ? [] : opts.states ?? STATES) {
+    if (stopped) { failedStates.push(st.toUpperCase()); continue; }
     try {
       const cards = parseStatePage(await get(`${DCFC_BASE}/states/${st}`));
       if (!cards.size) throw new Error("no stations on the page");
@@ -311,22 +320,34 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
     } catch (e) {
       console.warn(`DCFC Tracker state ${st}: ${(e as Error).message}`);
       failedStates.push(st.toUpperCase());
+      if (e instanceof RefusedError) stopped = e.message;
     }
     pages++;
     await sleep(opts.delayMs);
   }
   const ids = opts.detailLimit > 0 || !opts.fromApi ? pickDetailIds(headlines, cache, opts.detailLimit, opts.knownIds) : [];
-  for (const id of ids.slice(0, opts.maxDetail ?? 3000)) {
+  const wanted = ids.slice(0, opts.maxDetail ?? 3000);
+  let detailsRead = 0, inRow = 0;
+  for (const id of wanted) {
+    if (stopped) break;
     try {
-      cache.details[id] = { ...parseStationPage(await get(`${DCFC_BASE}/stations/${id}`), id, opts.today), headline_kwh: headlines.get(id)?.price_per_kwh ?? null };
+      const d = parseStationPage(await get(`${DCFC_BASE}/stations/${id}`), id, opts.today);
+      // Anything else, such as a page asking who is there, must not replace the data we have.
+      if (!d.place && d.lat === null) throw new Error("not a station page");
+      cache.details[id] = { ...d, headline_kwh: headlines.get(id)?.price_per_kwh ?? null };
+      detailsRead++;
+      inRow = 0;
     } catch (e) {
       console.warn(`DCFC Tracker station ${id}: ${(e as Error).message}`);
+      if (e instanceof RefusedError) stopped = e.message;
+      else if (++inRow >= MAX_FAILS) stopped = `${MAX_FAILS} pages in a row failed, last ${(e as Error).message}`;
     }
     pages++;
     await sleep(opts.delayMs);
   }
   await saveCache(opts.cachePath, cache);
-  return { headlines, cache, pages, failedStates };
+  if (stopped) console.warn(`${process.env.GITHUB_ACTIONS ? "::error::" : ""}Stopped asking DCFC Tracker for tonight (${stopped}). What wasn't read keeps its last data.`);
+  return { headlines, cache, pages, failedStates, detailsRead, detailsAsked: wanted.length, stopped };
 }
 
 /**
