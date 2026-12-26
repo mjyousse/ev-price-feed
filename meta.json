@@ -1,0 +1,865 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-26T06:15:21.492Z",
+  "generated_at_local": "2026-12-26T00:15:21-06:00",
+  "timezone": "America/Chicago",
+  "mirror": {
+    "dcfc_total": 14632,
+    "added": 5,
+    "removed": 4,
+    "beyond_nrel": 563,
+    "missing_place": 0,
+    "guard_tripped": false,
+    "held": 0,
+    "prices_held": 0
+  },
+  "station_pages": {
+    "asked": 757,
+    "read": 757,
+    "oldest": "2026-10-12",
+    "never_read": 535,
+    "stopped": null
+  },
+  "station_count": 14632,
+  "priced_count": 10996,
+  "networks": {
+    "Non-networked": {
+      "stations": 533,
+      "priced": 296,
+      "nrel": 12,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 284,
+      "tesla_only": 0
+    },
+    "FLO": {
+      "stations": 103,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Tesla": {
+      "stations": 3398,
+      "priced": 3389,
+      "nrel": 1,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 3388,
+      "tesla_only": 919
+    },
+    "ChargePoint": {
+      "stations": 2584,
+      "priced": 2257,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 2257,
+      "tesla_only": 0
+    },
+    "Blink": {
+      "stations": 708,
+      "priced": 591,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 591,
+      "tesla_only": 0
+    },
+    "Evgateway": {
+      "stations": 116,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "IN Charge": {
+      "stations": 60,
+      "priced": 48,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 48,
+      "tesla_only": 0
+    },
+    "Electrify America": {
+      "stations": 1225,
+      "priced": 1225,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1225,
+      "tesla_only": 0
+    },
+    "EV Connect": {
+      "stations": 821,
+      "priced": 9,
+      "nrel": 2,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 7,
+      "tesla_only": 0
+    },
+    "Chargelab": {
+      "stations": 97,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Chargepoint": {
+      "stations": 53,
+      "priced": 35,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 35,
+      "tesla_only": 0
+    },
+    "Francis Energy": {
+      "stations": 150,
+      "priced": 119,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 119,
+      "tesla_only": 0
+    },
+    "Vialynk": {
+      "stations": 149,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Red E": {
+      "stations": 619,
+      "priced": 608,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 608,
+      "tesla_only": 0
+    },
+    "EVgo": {
+      "stations": 1132,
+      "priced": 1131,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1131,
+      "tesla_only": 0
+    },
+    "Ford Charge": {
+      "stations": 359,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "ABM": {
+      "stations": 19,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Chaevi": {
+      "stations": 34,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Powerpump": {
+      "stations": 14,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Noodoe": {
+      "stations": 77,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Walmart": {
+      "stations": 83,
+      "priced": 83,
+      "nrel": 1,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 82,
+      "tesla_only": 0
+    },
+    "Synergev": {
+      "stations": 74,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "bp pulse": {
+      "stations": 99,
+      "priced": 88,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 88,
+      "tesla_only": 0
+    },
+    "Racetrac": {
+      "stations": 14,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Autel": {
+      "stations": 30,
+      "priced": 25,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 25,
+      "tesla_only": 0
+    },
+    "IONNA": {
+      "stations": 247,
+      "priced": 247,
+      "nrel": 0,
+      "published": 2,
+      "network_site": 240,
+      "dcfctracker": 5,
+      "tesla_only": 0
+    },
+    "Rivian Adventure Network": {
+      "stations": 174,
+      "priced": 172,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 172,
+      "tesla_only": 0
+    },
+    "Circle K": {
+      "stations": 29,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Swtch Energy": {
+      "stations": 6,
+      "priced": 4,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 4,
+      "tesla_only": 0
+    },
+    "Shell Recharge": {
+      "stations": 84,
+      "priced": 76,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 76,
+      "tesla_only": 0
+    },
+    "Incharge": {
+      "stations": 17,
+      "priced": 9,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 9,
+      "tesla_only": 0
+    },
+    "Chargie": {
+      "stations": 2,
+      "priced": 2,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 2,
+      "tesla_only": 0
+    },
+    "Powerflex": {
+      "stations": 26,
+      "priced": 17,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 17,
+      "tesla_only": 0
+    },
+    "Evrange": {
+      "stations": 29,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Evcs": {
+      "stations": 222,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Evolv Charging": {
+      "stations": 71,
+      "priced": 70,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 70,
+      "tesla_only": 0
+    },
+    "Evgo": {
+      "stations": 38,
+      "priced": 38,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 38,
+      "tesla_only": 0
+    },
+    "Swtch": {
+      "stations": 87,
+      "priced": 79,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 79,
+      "tesla_only": 0
+    },
+    "7charge": {
+      "stations": 48,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Chargenet": {
+      "stations": 8,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Ampup": {
+      "stations": 7,
+      "priced": 5,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 5,
+      "tesla_only": 0
+    },
+    "Watt EV": {
+      "stations": 7,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Loop": {
+      "stations": 57,
+      "priced": 41,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 41,
+      "tesla_only": 0
+    },
+    "Chargesmart EV": {
+      "stations": 99,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Electric ERA": {
+      "stations": 34,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Rove": {
+      "stations": 2,
+      "priced": 2,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 2,
+      "tesla_only": 0
+    },
+    "Evpassport": {
+      "stations": 2,
+      "priced": 2,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 2,
+      "tesla_only": 0
+    },
+    "Revel": {
+      "stations": 7,
+      "priced": 7,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 7,
+      "tesla_only": 0
+    },
+    "Dirt Road": {
+      "stations": 34,
+      "priced": 2,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 2,
+      "tesla_only": 0
+    },
+    "Nayax Energy": {
+      "stations": 36,
+      "priced": 36,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 36,
+      "tesla_only": 0
+    },
+    "Opconnect": {
+      "stations": 36,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Intertie": {
+      "stations": 2,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "RED E": {
+      "stations": 31,
+      "priced": 31,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 31,
+      "tesla_only": 0
+    },
+    "Flipturn": {
+      "stations": 13,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "EV Range": {
+      "stations": 9,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Autel Energy": {
+      "stations": 1,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Quickcharge": {
+      "stations": 44,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Graviti Energy": {
+      "stations": 32,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Zefnet": {
+      "stations": 96,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Jule": {
+      "stations": 20,
+      "priced": 16,
+      "nrel": 9,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 7,
+      "tesla_only": 0
+    },
+    "Evium": {
+      "stations": 3,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Applegreen": {
+      "stations": 74,
+      "priced": 73,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 73,
+      "tesla_only": 0
+    },
+    "Universal": {
+      "stations": 116,
+      "priced": 8,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 8,
+      "tesla_only": 0
+    },
+    "Fplev": {
+      "stations": 109,
+      "priced": 96,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 96,
+      "tesla_only": 0
+    },
+    "Chargeup": {
+      "stations": 10,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "US Supercharge": {
+      "stations": 4,
+      "priced": 4,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 4,
+      "tesla_only": 0
+    },
+    "Evoke": {
+      "stations": 11,
+      "priced": 5,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 5,
+      "tesla_only": 0
+    },
+    "Envirospark": {
+      "stations": 9,
+      "priced": 3,
+      "nrel": 2,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Evbolt": {
+      "stations": 3,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Onpoint EV Solutions": {
+      "stations": 5,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Pilot Flying J": {
+      "stations": 1,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Powerport EVC": {
+      "stations": 2,
+      "priced": 2,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 2,
+      "tesla_only": 0
+    },
+    "Evxy": {
+      "stations": 4,
+      "priced": 4,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 4,
+      "tesla_only": 0
+    },
+    "Jojo Superfast": {
+      "stations": 3,
+      "priced": 3,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 3,
+      "tesla_only": 0
+    },
+    "Powerup": {
+      "stations": 1,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Stay N Charge": {
+      "stations": 1,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Kwik Charge": {
+      "stations": 23,
+      "priced": 23,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 23,
+      "tesla_only": 0
+    },
+    "Epic Charging": {
+      "stations": 1,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Evium Charging": {
+      "stations": 2,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Turnongreen": {
+      "stations": 5,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Hyperfuel": {
+      "stations": 11,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Pisoev Charging": {
+      "stations": 14,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    },
+    "Gravity Charging Center": {
+      "stations": 1,
+      "priced": 1,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 1,
+      "tesla_only": 0
+    },
+    "Evoke Systems": {
+      "stations": 3,
+      "priced": 2,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 2,
+      "tesla_only": 0
+    },
+    "Kwev": {
+      "stations": 3,
+      "priced": 3,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 3,
+      "tesla_only": 0
+    },
+    "Evpower": {
+      "stations": 5,
+      "priced": 0,
+      "nrel": 0,
+      "published": 0,
+      "network_site": 0,
+      "dcfctracker": 0,
+      "tesla_only": 0
+    }
+  },
+  "sources": {
+    "stations": "Station list mirrors dcfctracker.com; NREL Alternative Fuels Data Center (developer.nlr.gov) adds connectors, hours and Tesla access",
+    "network_sites": [
+      "https://www.ionna.com/rechargeries/find-a-rechargery/"
+    ],
+    "dcfctracker": "https://dcfctracker.com (collected with the site owner's permission)",
+    "published_tariffs": [
+      "https://www.ionna.com/blog/public-ev-charging-prices/",
+      "https://mercedesbenzhpc.com/power-hours/"
+    ]
+  },
+  "states": [
+    "AK",
+    "AL",
+    "AR",
+    "AZ",
+    "CA",
+    "CO",
+    "CT",
+    "DC",
+    "DE",
+    "FL",
+    "GA",
+    "HI",
+    "IA",
+    "ID",
+    "IL",
+    "IN",
+    "KS",
+    "KY",
+    "LA",
+    "MA",
+    "MD",
+    "ME",
+    "MI",
+    "MN",
+    "MO",
+    "MS",
+    "MT",
+    "NC",
+    "ND",
+    "NE",
+    "NH",
+    "NJ",
+    "NM",
+    "NV",
+    "NY",
+    "OH",
+    "OK",
+    "OR",
+    "PA",
+    "RI",
+    "SC",
+    "SD",
+    "TN",
+    "TX",
+    "UT",
+    "VA",
+    "VT",
+    "WA",
+    "WI",
+    "WV",
+    "WY"
+  ]
+}
