@@ -28,7 +28,7 @@ const collect = () => collectDcfc({ cachePath: cacheFile(), today: "2026-12-26",
 for (const code of [403, 429]) test(`station pages: HTTP ${code} ends the night's requests at once and keeps the data`, async () => {
   answer = (u, n) => (u.includes("/states/") ? new Response(list) : n > 6 ? new Response("", { status: code }) : new Response(tesla));
   const r = await collect();
-  assert.equal(asked, 7); assert.equal(r.detailsRead, 5); assert.match(r.stopped!, new RegExp(String(code)));
+  assert.equal(asked, 7); assert.equal(r.detailsRead, 5); assert.match(r.stopped!, new RegExp(String(code))); assert.equal(r.refused, true);
   assert.equal(r.cache.details[139].fetched_on, "2026-12-20");
   assert.equal(r.headlines.size, 40);
 });
@@ -36,7 +36,7 @@ for (const code of [403, 429]) test(`station pages: HTTP ${code} ends the night'
 test("station pages: a page that isn't a station page changes nothing, and many in a row end it", async () => {
   answer = (u) => new Response(u.includes("/states/") ? list : "<html>Checking your browser</html>");
   const r = await collect();
-  assert.equal(asked, 1 + MAX_FAILS); assert.equal(r.detailsRead, 0); assert.ok(r.stopped);
+  assert.equal(asked, 1 + MAX_FAILS); assert.equal(r.detailsRead, 0); assert.ok(r.stopped); assert.equal(r.refused, false);
   assert.deepEqual(Object.keys(r.cache.details), ["139"]);
 });
 

@@ -299,7 +299,7 @@ async function get(url: string): Promise<string> {
   throw new Error("unreachable");
 }
 
-export interface DcfcResult { headlines: Map<number, Headline>; cache: DcfcCache; pages: number; failedStates: string[]; detailsRead: number; detailsAsked: number; stopped: string | null }
+export interface DcfcResult { headlines: Map<number, Headline>; cache: DcfcCache; pages: number; failedStates: string[]; detailsRead: number; detailsAsked: number; stopped: string | null; refused: boolean }
 
 /**
  * Pass `fromApi` (headlines and cache already built from the API) to skip the state pages; station
@@ -310,7 +310,7 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
   const headlines = opts.fromApi?.headlines ?? new Map<number, Headline>();
   let pages = 0;
   const failedStates: string[] = [];
-  let stopped: string | null = null;
+  let stopped: string | null = null, refused = false;
   for (const st of opts.fromApi ? [] : opts.states ?? STATES) {
     if (stopped) { failedStates.push(st.toUpperCase()); continue; }
     try {
@@ -320,7 +320,7 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
     } catch (e) {
       console.warn(`DCFC Tracker state ${st}: ${(e as Error).message}`);
       failedStates.push(st.toUpperCase());
-      if (e instanceof RefusedError) stopped = e.message;
+      if (e instanceof RefusedError) { stopped = e.message; refused = true; }
     }
     pages++;
     await sleep(opts.delayMs);
@@ -339,7 +339,7 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
       inRow = 0;
     } catch (e) {
       console.warn(`DCFC Tracker station ${id}: ${(e as Error).message}`);
-      if (e instanceof RefusedError) stopped = e.message;
+      if (e instanceof RefusedError) { stopped = e.message; refused = true; }
       else if (++inRow >= MAX_FAILS) stopped = `${MAX_FAILS} pages in a row failed, last ${(e as Error).message}`;
     }
     pages++;
@@ -347,7 +347,7 @@ export async function collectDcfc(opts: { cachePath: string; today: string; deta
   }
   await saveCache(opts.cachePath, cache);
   if (stopped) console.warn(`${process.env.GITHUB_ACTIONS ? "::error::" : ""}Stopped asking DCFC Tracker for tonight (${stopped}). What wasn't read keeps its last data.`);
-  return { headlines, cache, pages, failedStates, detailsRead, detailsAsked: wanted.length, stopped };
+  return { headlines, cache, pages, failedStates, detailsRead, detailsAsked: wanted.length, stopped, refused };
 }
 
 /**

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26
+
+- `station_pages` in `meta.json` says whether a stopped run was refused by DCFC Tracker (`refused`) or stopped because pages kept failing. The apps need no update.
+
 ## 2026-12-25
 
 - 750 station pages are read a night instead of 500, still one at a time with two seconds between them. That covers all 11,111 pages worth reading in about 15 nights instead of 23.

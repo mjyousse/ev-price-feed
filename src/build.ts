@@ -60,7 +60,7 @@ async function main() {
   const raw = await fetchNrel(key);
   const nrel = raw.filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude)).map((s) => toStation(s, fetchedAt));
   let stations = nrel;
-  let stationPages: { asked: number; read: number; oldest: string | null; never_read: number; stopped: string | null } | null = null;
+  let stationPages: { asked: number; read: number; oldest: string | null; never_read: number; stopped: string | null; refused: boolean } | null = null;
   let mirror: { dcfc_total: number; added: number; removed: number; beyond_nrel: number; missing_place: number; guard_tripped: boolean; held: number; prices_held: number } | null = null;
   const before = summarize(nrel);
   if (process.env.DCFC_DISABLE !== "1") {
@@ -114,7 +114,7 @@ async function main() {
     mirror = { dcfc_total: dcfc.headlines.size - hold.held.length, added: m.added.length, removed: m.removed.length, beyond_nrel: m.beyond_nrel, missing_place: m.missing_place, guard_tripped: m.guard_tripped || hold.held.length > 0 || hold.pricesHeld > 0, held: hold.held.length, prices_held: hold.pricesHeld };
     // How far the rotation through the station pages (member prices, fees) is, counted over stations with a price.
     const readOn = [...dcfc.headlines].filter(([, h]) => h.price_per_kwh !== null || h.per_minute !== null || h.free).map(([id]) => dcfc.cache.details[id]?.fetched_on || "");
-    stationPages = { asked: dcfc.detailsAsked, read: dcfc.detailsRead, oldest: readOn.filter(Boolean).sort()[0] ?? null, never_read: readOn.filter((d) => !d).length, stopped: dcfc.stopped };
+    stationPages = { asked: dcfc.detailsAsked, read: dcfc.detailsRead, oldest: readOn.filter(Boolean).sort()[0] ?? null, never_read: readOn.filter((d) => !d).length, stopped: dcfc.stopped, refused: dcfc.refused };
     console.log(`Station pages: ${stationPages.read} of ${stationPages.asked} read, ${stationPages.never_read} priced stations never read, oldest read ${stationPages.oldest}`);
     console.log(`DCFC Tracker: ${dcfc.pages} pages, ${dcfc.headlines.size} sites, ${stations.length} in feed (${m.beyond_nrel} beyond NREL, ${m.missing_place} awaiting a station page), ${hold.held.length} held, +${m.added.length} / -${m.removed.length}, ${r.matched} priced`);
   } else {
