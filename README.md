@@ -1,5 +1,7 @@
 # EV Price Feed
 
+[![On GitHub's Eye View](https://img.shields.io/badge/on-GitHub's_Eye_View-39d0ff)](https://johnnythetank.github.io/githubs-eye-view/#layers=us-dc-fast-charger-prices)
+
 A daily, open feed of US DC fast charging stations with pricing, built for
 [DCFC Tracker for iOS](https://github.com/mjyousse/dcfc-ios),
 [EV Planner](https://github.com/mjyousse/ev-planner-ios) and
